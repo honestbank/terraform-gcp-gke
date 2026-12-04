@@ -1,7 +1,3 @@
-terraform {
-  required_version = ">= 1.0"
-}
-
 variable "google_credentials" {
   type        = string
   description = "GCP Service Account JSON keyfile contents."
