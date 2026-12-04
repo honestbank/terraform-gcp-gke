@@ -1,8 +1,10 @@
 variable "google_credentials" {
+  type        = string
   description = "GCP Service Account JSON keyfile contents."
 }
 
 variable "shared_vpc_host_google_credentials" {
+  type        = string
   description = "Service Account with access to shared_vpc_host_google_project networks"
 }
 
@@ -13,6 +15,7 @@ provider "google" {
   credentials = var.google_credentials
 }
 
+# tflint-ignore: terraform_unused_declarations # used by modules/gcp-gke; the test copies this file into it
 provider "google" {
   alias       = "compute"
   project     = var.google_project
@@ -20,6 +23,7 @@ provider "google" {
   credentials = var.google_credentials
 }
 
+# tflint-ignore: terraform_unused_declarations # used by modules/gcp-gke; the test copies this file into it
 provider "google-beta" {
   alias       = "compute-beta"
   project     = var.google_project
@@ -27,15 +31,9 @@ provider "google-beta" {
   credentials = var.google_credentials
 }
 
+# tflint-ignore: terraform_unused_declarations # used by modules/gcp-gke; the test copies this file into it
 provider "google" {
   alias       = "vpc"
-  project     = var.shared_vpc_host_google_project
-  region      = var.google_region
-  credentials = var.shared_vpc_host_google_credentials
-}
-
-provider "google-beta" {
-  alias       = "vpc-beta"
   project     = var.shared_vpc_host_google_project
   region      = var.google_region
   credentials = var.shared_vpc_host_google_credentials

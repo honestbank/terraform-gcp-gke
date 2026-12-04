@@ -52,14 +52,18 @@ variable "gke_authenticator_groups_config_domain" {
 }
 
 variable "google_project" {
+  type        = string
   description = "The GCP project to use for this run"
 }
 
 variable "google_region" {
+  type        = string
   description = "GCP region used to create all resources in this run"
 }
 
+# tflint-ignore: terraform_unused_declarations # public input, still passed by callers of this module
 variable "initial_node_count" {
+  type        = number
   description = "Initial node count, per-zone for regional clusters."
 }
 
@@ -69,6 +73,7 @@ variable "kubernetes_version" {
 }
 
 variable "machine_type" {
+  type        = string
   description = "Machine types to use for the node pool."
 }
 
@@ -79,14 +84,17 @@ variable "master_authorized_networks" {
 }
 
 variable "master_ipv4_cidr_block" {
+  type        = string
   description = "The IP range to set for master nodes, passed to master_ipv4_cidr_block - /28 required by Google."
 }
 
 variable "maximum_node_count" {
+  type        = number
   description = "Maximum nodes for the node pool per-zone."
 }
 
 variable "minimum_node_count" {
+  type        = number
   description = "Minimum nodes for the node pool per-zone."
 }
 
@@ -134,7 +142,9 @@ variable "release_channel" {
   }
 }
 
+# tflint-ignore: terraform_unused_declarations # public input, still passed by callers of this module
 variable "shared_vpc_host_google_project" {
+  type        = string
   description = "The GCP project that hosts the VPC to place the GKE cluster in - can be an in-project VPC or a shared VPC. In the case of a shared VPC, the Service Account used to run this module must have permissions to create a Router/NAT in the VPC host project."
 }
 
@@ -143,7 +153,9 @@ variable "shared_vpc_id" {
   description = "The id of the shared VPC."
 }
 
+# tflint-ignore: terraform_unused_declarations # public input, still passed by callers of this module
 variable "stage" {
+  type        = string
   description = "Stage: [test, dev, prod...] used as prefix for all resources."
   default     = "test"
 }
@@ -194,6 +206,7 @@ variable "skip_create_built_in_node_pool" {
 }
 
 variable "enable_dataplane_v2" {
+  type        = bool
   default     = false
   description = "Enable GKE DataPlane V2 for control plane.Set this value true if need to enable this feature."
 }
