@@ -1,16 +1,3 @@
-// tfsec ignore rule because it triggers a false-positive
-data "google_container_cluster" "primary" {
-  provider = google.compute
-
-  name     = var.cluster_name
-  location = var.google_region
-
-  depends_on = [
-    google_container_cluster.primary,
-    module.node_pools,
-  ]
-}
-
 resource "google_compute_firewall" "gke_private_cluster_master_to_nodepool" {
   count = length(var.allow_k8s_control_plane) > 0 ? 1 : 0
 

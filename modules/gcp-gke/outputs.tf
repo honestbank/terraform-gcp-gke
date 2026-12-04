@@ -10,7 +10,7 @@ output "client_token" {
 
 output "ca_certificate" {
   sensitive = true
-  value     = google_container_cluster.primary.master_auth.0.cluster_ca_certificate
+  value     = google_container_cluster.primary.master_auth[0].cluster_ca_certificate
 }
 
 output "node_pool_service_account_email" {

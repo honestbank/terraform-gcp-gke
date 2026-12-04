@@ -15,6 +15,7 @@ terraform {
     }
 
     random = {
+      source  = "hashicorp/random"
       version = ">= 3.0, < 4.0"
     }
   }
@@ -25,14 +26,7 @@ data "google_project" "service_project" {
   provider = google.compute
 }
 
-data "google_project" "host_project" {
-  provider = google.vpc
-}
-
 locals {
-  project_number = data.google_project.service_project.number
-  project_id     = data.google_project.service_project.project_id
-
   # Effective application-layer secrets encryption state: an explicit
   # database_encryption_state wins; otherwise a key name means ENCRYPTED, and
   # no key means "" (leave the current state alone).
@@ -285,13 +279,6 @@ locals {
 # We use this data provider to expose an access token for communicating with the GKE cluster.
 data "google_client_config" "default" {
   provider = google-beta.compute-beta
-}
-
-data "google_container_cluster" "current_cluster" {
-  provider = google-beta.compute-beta
-
-  name     = google_container_cluster.primary.name
-  location = google_container_cluster.primary.location
 }
 
 
