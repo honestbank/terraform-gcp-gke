@@ -52,8 +52,8 @@ func TestTerraformGcpGkeTemplate(t *testing.T) {
 			// In this case we use "." for the rootFolder because the module is in the same folder as this test file
 			vpcBootstrapWorkingDir = test_structure.CopyTerraformFolderToTemp(t, ".", "modules/terraform-gcp-vpc/vpc")
 
-			// The variable set below assumes you have exported the following env vars:
-			// export TF_VAR_google_credentials=$(cat vpc.json)
+			// Credentials come from GOOGLE_CREDENTIALS, set by the terratest workflow. They are passed as
+			// TF_VAR_* so the key never appears in logged command lines.
 			vpcBootstrapTerraformOptions = terraform.WithDefaultRetryableErrors(t, &terraform.Options{
 				TerraformDir: vpcBootstrapWorkingDir,
 				Vars: map[string]interface{}{
@@ -63,9 +63,10 @@ func TestTerraformGcpGkeTemplate(t *testing.T) {
 					"vpc_primary_subnet_name":              clusterName + "-primary-subnet",
 					"vpc_secondary_ip_range_pods_name":     clusterName + "-pods-subnet",
 					"vpc_secondary_ip_range_services_name": clusterName + "-services-subnet",
-					"shared_vpc_host_google_credentials":   os.Getenv("TERRATEST_GOOGLE_CREDENTIALS_NETWORK"),
 				},
-				EnvVars: map[string]string{},
+				EnvVars: map[string]string{
+					"TF_VAR_shared_vpc_host_google_credentials": os.Getenv("GOOGLE_CREDENTIALS"),
+				},
 			})
 
 			// Copy supporting files needed for VPC build
@@ -103,23 +104,25 @@ func TestTerraformGcpGkeTemplate(t *testing.T) {
 
 		test_structure.RunTestStage(t, "create_terratest_options", func() {
 
-			// export TF_VAR_google_credentials=$(cat KEYFILE.json)
-			// export TF_VAR_shared_vpc_host_google_credentials=$(cat KEYFILE.json)
+			// Credentials come from GOOGLE_CREDENTIALS, set by the terratest workflow. They are passed as
+			// TF_VAR_* so the key never appears in logged command lines.
 			gkeClusterTerratestOptions := &terraform.Options{
 				TerraformDir: tempTestDir,
 				Vars: map[string]interface{}{
-					"cluster_name":                         clusterName,
-					"pods_ip_range_name":                   terraform.Output(t, vpcBootstrapTerraformOptions, "pods_subnet_name"),
-					"services_ip_range_name":               terraform.Output(t, vpcBootstrapTerraformOptions, "services_subnet_name"),
-					"shared_vpc_self_link":                 terraform.Output(t, vpcBootstrapTerraformOptions, "shared_vpc_self_link"),
-					"shared_vpc_id":                        terraform.Output(t, vpcBootstrapTerraformOptions, "shared_vpc_id"),
-					"subnetwork_self_link":                 terraform.Output(t, vpcBootstrapTerraformOptions, "primary_subnet_self_link"),
-					"shared_vpc_host_google_credentials":   os.Getenv("TERRATEST_GOOGLE_CREDENTIALS_NETWORK"),
-                    "google_credentials":                   os.Getenv("TERRATEST_GOOGLE_CREDENTIALS_COMPUTE"),
+					"cluster_name":           clusterName,
+					"pods_ip_range_name":     terraform.Output(t, vpcBootstrapTerraformOptions, "pods_subnet_name"),
+					"services_ip_range_name": terraform.Output(t, vpcBootstrapTerraformOptions, "services_subnet_name"),
+					"shared_vpc_self_link":   terraform.Output(t, vpcBootstrapTerraformOptions, "shared_vpc_self_link"),
+					"shared_vpc_id":          terraform.Output(t, vpcBootstrapTerraformOptions, "shared_vpc_id"),
+					"subnetwork_self_link":   terraform.Output(t, vpcBootstrapTerraformOptions, "primary_subnet_self_link"),
+				},
+				EnvVars: map[string]string{
+					"TF_VAR_shared_vpc_host_google_credentials": os.Getenv("GOOGLE_CREDENTIALS"),
+					"TF_VAR_google_credentials":                 os.Getenv("GOOGLE_CREDENTIALS"),
 				},
 			}
 
-			logger.Logf(t, "gkeClusterTerratestOptions: %v\n", gkeClusterTerratestOptions)
+			logger.Logf(t, "gkeClusterTerratestOptions dir: %s\n", gkeClusterTerratestOptions.TerraformDir)
 			test_structure.SaveTerraformOptions(t, workingDir, gkeClusterTerratestOptions)
 		})
 
@@ -158,7 +161,7 @@ func TestTerraformGcpGkeTemplate(t *testing.T) {
 		test_structure.RunTestStage(t, "configure_kubectl", func() {
 
 			gkeClusterTerratestOptions := test_structure.LoadTerraformOptions(t, workingDir)
-			logger.Logf(t, "gkeClusterTerratestOptions looks like: %v", gkeClusterTerratestOptions)
+			logger.Logf(t, "gkeClusterTerratestOptions dir: %s", gkeClusterTerratestOptions.TerraformDir)
 
 			clusterName, clusterNameErr := terraform.OutputE(t, gkeClusterTerratestOptions, "cluster_name")
 			if clusterNameErr != nil {
@@ -171,6 +174,7 @@ func TestTerraformGcpGkeTemplate(t *testing.T) {
 			gkeClusterTerraformModulePath := test_structure.LoadString(t, workingDir, "gkeClusterTerraformModulePath")
 
 			clusterName = strings.ReplaceAll(clusterName, "\"", "")
+			activateGcloudServiceAccount(t, os.Getenv("GOOGLE_CREDENTIALS"))
 			cmd := shell.Command{
 				Command: "gcloud",
 				Args: []string{

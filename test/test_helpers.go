@@ -3,6 +3,8 @@ package test
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -10,7 +12,30 @@ import (
 	"github.com/gruntwork-io/terratest/modules/k8s"
 	"github.com/gruntwork-io/terratest/modules/logger"
 	"github.com/gruntwork-io/terratest/modules/retry"
+	"github.com/gruntwork-io/terratest/modules/shell"
 )
+
+// activateGcloudServiceAccount signs gcloud in with the given service account key. It uses a temporary
+// CLOUDSDK_CONFIG directory so the runner's (or a developer's) own gcloud configuration is not changed.
+// The gcloud and kubectl commands the test runs later inherit that directory.
+func activateGcloudServiceAccount(t *testing.T, keyJSON string) {
+	if keyJSON == "" {
+		return
+	}
+	configDir := t.TempDir()
+	if err := os.Setenv("CLOUDSDK_CONFIG", configDir); err != nil {
+		t.Fatalf("could not set CLOUDSDK_CONFIG: %v", err)
+	}
+	keyFile := filepath.Join(configDir, "key.json")
+	if err := os.WriteFile(keyFile, []byte(keyJSON), 0600); err != nil {
+		t.Fatalf("could not write the service account key file: %v", err)
+	}
+	defer os.Remove(keyFile)
+	shell.RunCommand(t, shell.Command{
+		Command: "gcloud",
+		Args:    []string{"auth", "activate-service-account", "--key-file", keyFile, "--quiet"},
+	})
+}
 
 // kubeWaitUntilNumNodes continuously polls the Kubernetes cluster until there are the expected number of nodes
 // registered (regardless of readiness).
